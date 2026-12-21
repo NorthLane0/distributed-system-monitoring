@@ -4,7 +4,7 @@
 
 This project is a local prototype for centralized monitoring of three independent Python processes. Each node exposes process-level CPU and RAM metrics through HTTP. A Streamlit dashboard polls all nodes, records short in-memory history, identifies warnings and outages, and exports measurements as CSV.
 
-Artificial overload is available through a simulation mode. It must be identified as simulated in the API and dashboard/reporting.
+Artificial overload is available through a simulation mode. Simulated nodes set `mode: "simulated"` and `simulated: true` in the API; the dashboard shows a SIMULATED warning on the node card, and the CSV keeps `mode` and `simulated` columns. HTTP response time and availability stay real in both modes.
 
 ## Architecture
 
@@ -130,7 +130,11 @@ NODES="A=http://127.0.0.1:8001,B=http://127.0.0.1:8002,C=http://127.0.0.1:8003" 
 - `OFFLINE`: two consecutive failed polls.
 - A successful response resets the failure counter and restores `ONLINE` or `WARNING` based on the returned CPU.
 
-Missed CPU, RAM, and simulated status values in CSV exports are left empty; they are not converted to zero.
+Missed CPU, RAM, and simulated status values in CSV exports are left empty; they are not converted to zero. Failed polls record `mode` as `unknown` and put the connection error in `error`.
+
+## Charts
+
+Charts use the dashboard poll time as the x-axis so all nodes in one cycle share one time point. Missing samples stay empty, which leaves gaps in the line instead of drawing zeros.
 
 ## Failure test
 
@@ -151,6 +155,14 @@ Use `results/report.md` to record measurements.
 - **C. Failure/recovery:** stop and restart a node three times.
 
 Do not present artificial CPU values as measured real load.
+
+## Results
+
+`results/` contains measured data from 2026-12-21:
+
+- `report.md`: setup, experiments A/B/C, observed delays, comparison with expected behavior.
+- `normal.csv`, `overload.csv`, `recovery.csv`: history exports (missing values are empty cells).
+- `dashboard_normal.png`, `dashboard_overload.png`, `dashboard_offline.png`, `dashboard_recovered.png`: dashboard screenshots.
 
 ## Limitations
 

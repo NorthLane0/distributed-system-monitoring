@@ -14,6 +14,18 @@ DEFAULT_NODES = {
     "C": "http://127.0.0.1:8003",
 }
 
+CSV_COLUMNS = [
+    "timestamp",
+    "node_id",
+    "status",
+    "cpu_percent",
+    "memory_mb",
+    "response_ms",
+    "mode",
+    "simulated",
+    "error",
+]
+
 
 def node_urls() -> dict[str, str]:
     value = os.getenv("NODES")
@@ -137,9 +149,13 @@ def chart_dataframe(node_id: str, column: str) -> pd.DataFrame:
     frame = history_dataframe(node_id)
     if frame.empty:
         return pd.DataFrame(columns=[column])
-    chart = frame.set_index("timestamp")[[column]].copy()
+    # Use the dashboard poll time so all nodes in one cycle share an x value.
+    # Without this, per-node response timestamps create sparse, ragged lines.
+    x_column = "poll_time" if "poll_time" in frame.columns else "timestamp"
+    chart = frame.set_index(x_column)[[column]].copy()
     chart = chart.rename(columns={column: node_id})
-    chart.index = pd.to_datetime(chart.index)
+    chart.index = pd.to_datetime(chart.index, utc=True)
+    chart = chart[~chart.index.duplicated(keep="last")].sort_index()
     return chart
 
 
@@ -147,9 +163,11 @@ def chart_dataframe(node_id: str, column: str) -> pd.DataFrame:
 def monitoring_fragment() -> None:
     urls = node_urls()
     results = []
+    poll_time = pd.Timestamp.now(tz="UTC").floor("s")
 
     for node_id, base_url in urls.items():
         result = poll_node(node_id, base_url)
+        result["poll_time"] = poll_time
         results.append(result)
         st.session_state.history[node_id].append(result)
 
@@ -192,6 +210,13 @@ def monitoring_fragment() -> None:
             )
             st.write(f"HTTP: **{result['response_ms']:.1f} ms**")
 
+            if result["simulated"]:
+                st.warning(
+                    "SIMULATED data: CPU and RAM are artificial. "
+                    "HTTP time and availability are real.",
+                    icon="\u26a0\ufe0f",
+                )
+
     st.subheader("CPU history")
     cpu_frames = [
         chart_dataframe(node_id, "cpu_percent")
@@ -227,7 +252,7 @@ def monitoring_fragment() -> None:
 
     combined = combined_history_dataframe()
     if not combined.empty:
-        csv = combined.to_csv(index=False, na_rep="")
+        csv = combined[CSV_COLUMNS].to_csv(index=False, na_rep="")
         st.download_button(
             "Download history CSV",
             data=csv,
