@@ -1,27 +1,7 @@
 DISTRIBUTED SYSTEM MONITORING
 USER INSTRUCTIONS
 
-1. PURPOSE
-
-This program monitors three independent node processes.
-The nodes run on one computer.
-Each node gives CPU and RAM data through HTTP.
-The dashboard collects this data every 2 seconds.
-The dashboard shows the node status, history graphs, and CSV export.
-
-Use this program to:
-- see the CPU and RAM of each node process;
-- find a node with high CPU load;
-- find a node that does not answer;
-- see that a node recovers after a restart.
-
-This is a local prototype.
-It is not production infrastructure.
-The dashboard is the only collection point.
-If the dashboard stops, collection stops.
-
-
-2. REQUIREMENTS
+1. REQUIREMENTS
 
 You need:
 - Python 3.10 or a newer version;
@@ -32,7 +12,7 @@ The program uses these packages:
 FastAPI, Uvicorn, Requests, psutil, Streamlit, and Pandas.
 
 
-3. INSTALLATION
+2. INSTALLATION
 
 Do these steps one time.
 
@@ -53,7 +33,7 @@ Step 4. Install the packages:
   pip install -r requirements.txt
 
 
-4. START THE NODES
+3. START THE NODES
 
 Open three terminals.
 Activate the virtual environment in each terminal.
@@ -84,7 +64,7 @@ The node must return JSON with these fields:
 node_id, timestamp, cpu_percent, memory_mb, and mode.
 
 
-5. START THE SIMULATED MODE
+4. START THE SIMULATED MODE
 
 Use the simulated mode to show an overload.
 In this mode, the node gives artificial CPU and RAM values.
@@ -107,7 +87,7 @@ On Windows PowerShell, clear the variables before you start a real node:
   Remove-Item Env:NODE_ID, Env:SIMULATED -ErrorAction SilentlyContinue
 
 
-6. START THE DASHBOARD
+5. START THE DASHBOARD
 
 Open the fourth terminal.
 Activate the virtual environment.
@@ -129,7 +109,7 @@ When you close the dashboard, collection stops.
 When you refresh or restart the dashboard, the history is lost.
 
 
-7. READ THE NODE STATUS
+6. READ THE NODE STATUS
 
 Each node has one status:
 
@@ -153,7 +133,7 @@ The CPU value is for the node process, not for the full computer.
 The CPU value can be more than 100 percent on a multi-core process.
 
 
-8. DOWNLOAD THE HISTORY
+7. DOWNLOAD THE HISTORY
 
 Click the button "Download history CSV".
 The browser downloads the file monitoring_history.csv.
@@ -168,7 +148,7 @@ Missing values are not zero.
 The graphs also show gaps for missing values.
 
 
-9. TEST A FAILURE AND A RECOVERY
+8. TEST A FAILURE AND A RECOVERY
 
 Do these steps to show a failure.
 
@@ -207,7 +187,7 @@ If more than one node fails at the same time, the poll cycle can become
 longer than 2 seconds.
 
 
-10. SHOW THE OVERLOAD
+9. SHOW THE OVERLOAD
 
 Do these steps to show an overload.
 
@@ -224,7 +204,7 @@ The rows for Node B must show mode "simulated" and simulated True.
 Step 4. Tell the audience that the CPU load is artificial.
 
 
-11. STOP THE PROGRAM
+10. STOP THE PROGRAM
 
 Step 1. Go to the dashboard terminal and press Ctrl+C.
 
@@ -232,14 +212,3 @@ Step 2. Go to each node terminal and press Ctrl+C.
 
 Step 3. Deactivate the virtual environment:
   deactivate
-
-
-12. LIMITS
-
-- The history is only in memory.
-- The history holds 60 measurements for each node.
-- Closing the dashboard stops collection.
-- The dashboard is a central point of failure.
-- The program has no database, no authorization, no log system,
-  and no automatic recovery.
-- All nodes and the dashboard run on one computer.
