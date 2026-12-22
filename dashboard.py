@@ -1,4 +1,3 @@
-import os
 import time
 from collections import deque
 from datetime import datetime, timezone
@@ -8,7 +7,7 @@ import requests
 import streamlit as st
 
 
-DEFAULT_NODES = {
+NODES = {
     "A": "http://127.0.0.1:8001",
     "B": "http://127.0.0.1:8002",
     "C": "http://127.0.0.1:8003",
@@ -27,20 +26,6 @@ CSV_COLUMNS = [
 ]
 
 
-def node_urls() -> dict[str, str]:
-    value = os.getenv("NODES")
-    if not value:
-        return DEFAULT_NODES
-
-    result = {}
-    for item in value.split(","):
-        if "=" not in item:
-            continue
-        node_id, url = item.split("=", 1)
-        result[node_id.strip().upper()] = url.strip().rstrip("/")
-    return result or DEFAULT_NODES
-
-
 st.set_page_config(
     page_title="Distributed System Monitor",
     page_icon="",
@@ -49,15 +34,11 @@ st.set_page_config(
 
 if "history" not in st.session_state:
     st.session_state.history = {
-        node_id: deque(maxlen=60) for node_id in node_urls()
+        node_id: deque(maxlen=60) for node_id in NODES
     }
 if "failures" not in st.session_state:
     st.session_state.failures = {
-        node_id: 0 for node_id in node_urls()
-    }
-if "poll_count" not in st.session_state:
-    st.session_state.poll_count = {
-        node_id: 0 for node_id in node_urls()
+        node_id: 0 for node_id in NODES
     }
 if "last_refresh" not in st.session_state:
     st.session_state.last_refresh = None
@@ -84,7 +65,6 @@ def poll_node(node_id: str, base_url: str) -> dict:
         st.session_state.failures[node_id] = 0
         status = "WARNING" if cpu is not None and float(cpu) > 80 else "ONLINE"
 
-        st.session_state.poll_count[node_id] += 1
         return {
             "node_id": node_id,
             "timestamp": timestamp,
@@ -100,7 +80,6 @@ def poll_node(node_id: str, base_url: str) -> dict:
         st.session_state.failures[node_id] += 1
         response_ms = (time.perf_counter() - started) * 1000
         status = "OFFLINE" if st.session_state.failures[node_id] >= 2 else "WARNING"
-        st.session_state.poll_count[node_id] += 1
         return {
             "node_id": node_id,
             "timestamp": pd.Timestamp.now(tz="UTC"),
@@ -136,7 +115,7 @@ def history_dataframe(node_id: str) -> pd.DataFrame:
 def combined_history_dataframe() -> pd.DataFrame:
     frames = [
         history_dataframe(node_id)
-        for node_id in node_urls()
+        for node_id in NODES
         if st.session_state.history[node_id]
     ]
     if not frames:
@@ -161,11 +140,10 @@ def chart_dataframe(node_id: str, column: str) -> pd.DataFrame:
 
 @st.fragment(run_every="2s")
 def monitoring_fragment() -> None:
-    urls = node_urls()
     results = []
     poll_time = pd.Timestamp.now(tz="UTC").floor("s")
 
-    for node_id, base_url in urls.items():
+    for node_id, base_url in NODES.items():
         result = poll_node(node_id, base_url)
         result["poll_time"] = poll_time
         results.append(result)
@@ -220,7 +198,7 @@ def monitoring_fragment() -> None:
     st.subheader("CPU history")
     cpu_frames = [
         chart_dataframe(node_id, "cpu_percent")
-        for node_id in urls
+        for node_id in NODES
     ]
     cpu_frames = [frame for frame in cpu_frames if not frame.empty]
     if cpu_frames:
@@ -231,7 +209,7 @@ def monitoring_fragment() -> None:
     st.subheader("RAM history")
     ram_frames = [
         chart_dataframe(node_id, "memory_mb")
-        for node_id in urls
+        for node_id in NODES
     ]
     ram_frames = [frame for frame in ram_frames if not frame.empty]
     if ram_frames:
@@ -242,7 +220,7 @@ def monitoring_fragment() -> None:
     st.subheader("HTTP response time history")
     http_frames = [
         chart_dataframe(node_id, "response_ms")
-        for node_id in urls
+        for node_id in NODES
     ]
     http_frames = [frame for frame in http_frames if not frame.empty]
     if http_frames:

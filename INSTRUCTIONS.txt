@@ -1,0 +1,245 @@
+DISTRIBUTED SYSTEM MONITORING
+USER INSTRUCTIONS
+
+1. PURPOSE
+
+This program monitors three independent node processes.
+The nodes run on one computer.
+Each node gives CPU and RAM data through HTTP.
+The dashboard collects this data every 2 seconds.
+The dashboard shows the node status, history graphs, and CSV export.
+
+Use this program to:
+- see the CPU and RAM of each node process;
+- find a node with high CPU load;
+- find a node that does not answer;
+- see that a node recovers after a restart.
+
+This is a local prototype.
+It is not production infrastructure.
+The dashboard is the only collection point.
+If the dashboard stops, collection stops.
+
+
+2. REQUIREMENTS
+
+You need:
+- Python 3.10 or a newer version;
+- four free terminals;
+- ports 8001, 8002, and 8003 on the local computer.
+
+The program uses these packages:
+FastAPI, Uvicorn, Requests, psutil, Streamlit, and Pandas.
+
+
+3. INSTALLATION
+
+Do these steps one time.
+
+Step 1. Open a terminal in the project folder.
+
+Step 2. Create a virtual environment:
+  python -m venv .venv
+
+Step 3. Activate the virtual environment.
+
+On Linux or macOS:
+  source .venv/bin/activate
+
+On Windows PowerShell:
+  .venv\Scripts\Activate.ps1
+
+Step 4. Install the packages:
+  pip install -r requirements.txt
+
+
+4. START THE NODES
+
+Open three terminals.
+Activate the virtual environment in each terminal.
+Start one node in each terminal.
+
+Node A:
+  NODE_ID=A uvicorn node:app --host 127.0.0.1 --port 8001
+
+Node B:
+  NODE_ID=B uvicorn node:app --host 127.0.0.1 --port 8002
+
+Node C:
+  NODE_ID=C uvicorn node:app --host 127.0.0.1 --port 8003
+
+On Windows PowerShell, use this command for Node A:
+  $env:NODE_ID="A"; uvicorn node:app --host 127.0.0.1 --port 8001
+
+Use the same command for Node B and Node C.
+Change NODE_ID and the port for each node.
+
+Do not press Ctrl+C while you use the node.
+
+You can test a node in a browser.
+Open this address:
+  http://127.0.0.1:8001/metrics
+
+The node must return JSON with these fields:
+node_id, timestamp, cpu_percent, memory_mb, and mode.
+
+
+5. START THE SIMULATED MODE
+
+Use the simulated mode to show an overload.
+In this mode, the node gives artificial CPU and RAM values.
+The CPU values contain values above 80 percent.
+The HTTP response time and the node availability stay real.
+
+On Linux or macOS, use this command for Node A:
+  SIMULATED=1 NODE_ID=A uvicorn node:app --host 127.0.0.1 --port 8001
+
+On Windows PowerShell:
+  $env:SIMULATED="1"; $env:NODE_ID="A"; uvicorn node:app --host 127.0.0.1 --port 8001
+
+The API shows the artificial data with mode "simulated".
+The dashboard shows a SIMULATED warning on the node card.
+The report also marks the artificial data.
+
+Do not use simulated values as measured real load.
+
+On Windows PowerShell, clear the variables before you start a real node:
+  Remove-Item Env:NODE_ID, Env:SIMULATED -ErrorAction SilentlyContinue
+
+
+6. START THE DASHBOARD
+
+Open the fourth terminal.
+Activate the virtual environment.
+Run this command:
+  streamlit run dashboard.py
+
+Streamlit shows a local web address in the terminal.
+Open this address in a browser.
+
+The dashboard does these actions:
+- sends a GET /metrics request to each node every 2 seconds;
+- uses a timeout of 0.75 seconds for each request;
+- keeps the last 60 measurements for each node;
+- shows the CPU, RAM, and HTTP response time graphs;
+- gives a button to download the history as a CSV file.
+
+The dashboard collects data only while the browser session is open.
+When you close the dashboard, collection stops.
+When you refresh or restart the dashboard, the history is lost.
+
+
+7. READ THE NODE STATUS
+
+Each node has one status:
+
+ONLINE
+  The node answered, and the CPU is not more than 80 percent.
+
+WARNING
+  The node answered, and the CPU is more than 80 percent.
+  Or the first poll failed.
+
+OFFLINE
+  Two polls in a row failed.
+
+After a successful poll, the node returns to ONLINE or WARNING.
+The failure counter goes to zero.
+
+A failed node does not stop the data from the other nodes.
+The dashboard continues to update the other node cards.
+
+The CPU value is for the node process, not for the full computer.
+The CPU value can be more than 100 percent on a multi-core process.
+
+
+8. DOWNLOAD THE HISTORY
+
+Click the button "Download history CSV".
+The browser downloads the file monitoring_history.csv.
+
+The CSV file has these columns:
+timestamp, node_id, status, cpu_percent, memory_mb,
+response_ms, mode, simulated, and error.
+
+Missing values are empty cells.
+Missing values are not zero.
+
+The graphs also show gaps for missing values.
+
+
+9. TEST A FAILURE AND A RECOVERY
+
+Do these steps to show a failure.
+
+Step 1. Start all three nodes and the dashboard.
+
+Step 2. Look at the node cards.
+All three nodes must show ONLINE.
+
+Step 3. Go to the terminal of Node B.
+
+Step 4. Press Ctrl+C to stop Node B.
+
+Step 5. Look at the dashboard.
+After the first failed poll, Node B shows WARNING.
+After the second failed poll, Node B shows OFFLINE.
+Nodes A and C stay ONLINE.
+
+Step 6. Write the time when you stopped Node B.
+Write the time when Node B shows OFFLINE.
+
+Step 7. Wait 15 seconds.
+
+Step 8. Start Node B again with the same command.
+
+Step 9. Look at the dashboard.
+Node B must show ONLINE after the first successful poll.
+Write the time when Node B shows ONLINE.
+
+Step 10. Repeat steps 3 to 9 three times.
+Use the timestamps to calculate the detection time and the recovery time.
+Do not estimate the times.
+
+The 0.75-second timeout and the 2-second poll cycle can change the
+detection time.
+If more than one node fails at the same time, the poll cycle can become
+longer than 2 seconds.
+
+
+10. SHOW THE OVERLOAD
+
+Do these steps to show an overload.
+
+Step 1. Start Node B with SIMULATED=1.
+Keep Node A and Node C in real mode.
+
+Step 2. Look at the dashboard.
+Node B must show WARNING when the CPU value is more than 80 percent.
+The Node B card must show the SIMULATED warning.
+
+Step 3. Look at the CSV export.
+The rows for Node B must show mode "simulated" and simulated True.
+
+Step 4. Tell the audience that the CPU load is artificial.
+
+
+11. STOP THE PROGRAM
+
+Step 1. Go to the dashboard terminal and press Ctrl+C.
+
+Step 2. Go to each node terminal and press Ctrl+C.
+
+Step 3. Deactivate the virtual environment:
+  deactivate
+
+
+12. LIMITS
+
+- The history is only in memory.
+- The history holds 60 measurements for each node.
+- Closing the dashboard stops collection.
+- The dashboard is a central point of failure.
+- The program has no database, no authorization, no log system,
+  and no automatic recovery.
+- All nodes and the dashboard run on one computer.

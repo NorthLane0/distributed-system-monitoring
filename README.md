@@ -97,12 +97,6 @@ streamlit run dashboard.py
 
 The dashboard polls every 2 seconds while active and keeps the latest 60 samples per node in `st.session_state`. Closing the dashboard stops collection.
 
-To use custom node URLs:
-
-```bash
-NODES="A=http://127.0.0.1:8001,B=http://127.0.0.1:8002,C=http://127.0.0.1:8003" streamlit run dashboard.py
-```
-
 ## Metrics
 
 `GET /metrics` returns:
