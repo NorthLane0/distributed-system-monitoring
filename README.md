@@ -6,6 +6,14 @@ This project is a local prototype for centralized monitoring of three independen
 
 Artificial overload is available through a simulation mode. Simulated nodes set `mode: "simulated"` and `simulated: true` in the API; the dashboard shows a SIMULATED warning on the node card, and the CSV keeps `mode` and `simulated` columns. HTTP response time and availability stay real in both modes.
 
+## Preview
+
+![Distributed System Monitoring dashboard](results/project_2_distributed_monitoring.png)
+
+## Project roadmap
+
+![Distributed System Monitoring architecture roadmap](results/roadmap_2_distributed_monitoring_en.png)
+
 ## Architecture
 
 ```text
